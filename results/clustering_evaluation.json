@@ -1,0 +1,131 @@
+{
+  "algorithm": "KMeans",
+  "feature_columns": [
+    "log_export_usd",
+    "log_import_usd",
+    "trade_balance_ratio",
+    "weighted_gl",
+    "log_diversity",
+    "fta_count"
+  ],
+  "sample_count": 873,
+  "selected_k": 6,
+  "selected_metrics": {
+    "k": 6,
+    "inertia": 1634.0,
+    "silhouette_score": 0.337,
+    "davies_bouldin_score": 1.0218
+  },
+  "hyperparams": {
+    "n_clusters": 6,
+    "random_state": 42,
+    "n_init": 20,
+    "scaler": "StandardScaler"
+  },
+  "k_sweep_evaluation": [
+    {
+      "k": 2,
+      "inertia": 3567.47,
+      "silhouette_score": 0.2999,
+      "davies_bouldin_score": 1.3068
+    },
+    {
+      "k": 3,
+      "inertia": 2911.77,
+      "silhouette_score": 0.2728,
+      "davies_bouldin_score": 1.3435
+    },
+    {
+      "k": 4,
+      "inertia": 2320.48,
+      "silhouette_score": 0.3,
+      "davies_bouldin_score": 1.1809
+    },
+    {
+      "k": 5,
+      "inertia": 1898.01,
+      "silhouette_score": 0.3369,
+      "davies_bouldin_score": 1.0844
+    },
+    {
+      "k": 6,
+      "inertia": 1634.0,
+      "silhouette_score": 0.337,
+      "davies_bouldin_score": 1.0218
+    },
+    {
+      "k": 7,
+      "inertia": 1411.38,
+      "silhouette_score": 0.3508,
+      "davies_bouldin_score": 0.8882
+    }
+  ],
+  "cluster_profiles": [
+    {
+      "cluster_id": 1,
+      "cluster_label": "Cụm 1 · Nhóm đối tác quy mô bậc 1 (cân bằng)",
+      "partner_year_count": 84,
+      "avg_export_musd": 18234.28,
+      "avg_import_musd": 20285.27,
+      "avg_balance_ratio": -0.0118,
+      "avg_grubel_lloyd": 0.4897,
+      "avg_diversity": 3283.5,
+      "avg_fta_count": 1.64
+    },
+    {
+      "cluster_id": 2,
+      "cluster_label": "Cụm 2 · Nhóm đối tác quy mô bậc 2 (cân bằng)",
+      "partner_year_count": 81,
+      "avg_export_musd": 2769.46,
+      "avg_import_musd": 3695.53,
+      "avg_balance_ratio": -0.0333,
+      "avg_grubel_lloyd": 0.4681,
+      "avg_diversity": 1907.2,
+      "avg_fta_count": 8.33
+    },
+    {
+      "cluster_id": 3,
+      "cluster_label": "Cụm 3 · Nhóm đối tác quy mô bậc 3 (xuất siêu)",
+      "partner_year_count": 190,
+      "avg_export_musd": 2722.77,
+      "avg_import_musd": 710.97,
+      "avg_balance_ratio": 0.5372,
+      "avg_grubel_lloyd": 0.253,
+      "avg_diversity": 1418.3,
+      "avg_fta_count": 0.97
+    },
+    {
+      "cluster_id": 4,
+      "cluster_label": "Cụm 4 · Nhóm đối tác quy mô bậc 4 (nhập siêu)",
+      "partner_year_count": 144,
+      "avg_export_musd": 125.22,
+      "avg_import_musd": 773.21,
+      "avg_balance_ratio": -0.5997,
+      "avg_grubel_lloyd": 0.1092,
+      "avg_diversity": 316.2,
+      "avg_fta_count": 0.15
+    },
+    {
+      "cluster_id": 5,
+      "cluster_label": "Cụm 5 · Nhóm đối tác quy mô bậc 5 (cân bằng)",
+      "partner_year_count": 160,
+      "avg_export_musd": 384.27,
+      "avg_import_musd": 381.69,
+      "avg_balance_ratio": 0.0758,
+      "avg_grubel_lloyd": 0.5391,
+      "avg_diversity": 493.7,
+      "avg_fta_count": 0.53
+    },
+    {
+      "cluster_id": 6,
+      "cluster_label": "Cụm 6 · Nhóm đối tác quy mô bậc 6 (xuất siêu)",
+      "partner_year_count": 214,
+      "avg_export_musd": 229.92,
+      "avg_import_musd": 30.96,
+      "avg_balance_ratio": 0.685,
+      "avg_grubel_lloyd": 0.145,
+      "avg_diversity": 312.2,
+      "avg_fta_count": 0.35
+    }
+  ]
+}

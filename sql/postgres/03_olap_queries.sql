@@ -17,10 +17,10 @@ ORDER BY grouping_id, dd.calendar_year, dp.region, df.name_vi;
 SELECT
     dd.calendar_year,
     dc.commodity_group,
-    dp.has_fta_with_vn,
+    EXISTS (SELECT 1 FROM core_dwh.bridge_partner_fta b WHERE b.partner_key = dp.partner_key) AS has_fta_with_vn,
     df.name_vi AS flow_name,
     ROUND(SUM(f.primary_value_usd) / 1e6, 2) AS total_million_usd,
-    GROUPING(dd.calendar_year, dc.commodity_group, dp.has_fta_with_vn) AS gs_level
+    GROUPING(dd.calendar_year, dc.commodity_group) AS gs_level
 FROM core_dwh.fact_trade f
 JOIN core_dwh.dim_date dd      ON dd.date_key      = f.date_key
 JOIN core_dwh.dim_partner dp   ON dp.partner_key   = f.partner_key
@@ -31,7 +31,7 @@ WHERE f.perspective_key = 1
   AND dd.granularity = 'MONTH'
 GROUP BY GROUPING SETS (
     (dd.calendar_year, dc.commodity_group, df.name_vi),
-    (dd.calendar_year, dp.has_fta_with_vn, df.name_vi),
+    (dd.calendar_year, df.name_vi),
     (df.name_vi)
 )
 ORDER BY gs_level, dd.calendar_year;

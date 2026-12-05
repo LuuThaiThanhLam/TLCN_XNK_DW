@@ -4,11 +4,12 @@ WITH vn AS (
         f.partner_key,
         f.commodity_key,
         f.flow_key,
-        f.primary_value_usd AS vn_value
+        SUM(f.primary_value_usd) AS vn_value
     FROM {{ ref('fact_trade') }} f
     JOIN {{ ref('dim_partner') }} dp ON dp.partner_key = f.partner_key
     WHERE f.perspective_key = 1
       AND dp.is_aggregate = FALSE
+    GROUP BY f.date_key, f.partner_key, f.commodity_key, f.flow_key
 ),
 mi AS (
     SELECT
@@ -16,16 +17,17 @@ mi AS (
         f.partner_key,
         f.commodity_key,
         CASE f.flow_key WHEN 1 THEN 2::SMALLINT ELSE 1::SMALLINT END AS flow_key,
-        f.primary_value_usd AS mirror_value_raw,
-        f.is_reported       AS mirror_is_reported,
-        f.mirror_role,
-        dc.commodity_group,
-        dp.region,
-        dp.sub_region
+        SUM(f.primary_value_usd) AS mirror_value_raw,
+        MAX(dc.commodity_group)  AS commodity_group,
+        MAX(dp.region)           AS region,
+        MAX(dp.sub_region)       AS sub_region
     FROM {{ ref('fact_trade') }} f
     JOIN {{ ref('dim_commodity') }} dc ON dc.commodity_key = f.commodity_key
     JOIN {{ ref('dim_partner') }} dp   ON dp.partner_key = f.partner_key
     WHERE f.perspective_key = 2
+      AND dp.is_aggregate = FALSE
+    GROUP BY f.date_key, f.partner_key, f.commodity_key,
+             CASE f.flow_key WHEN 1 THEN 2::SMALLINT ELSE 1::SMALLINT END
 ),
 factors AS (
     SELECT commodity_group, transport_route, factor_pct
@@ -38,8 +40,6 @@ SELECT
     COALESCE(vn.flow_key, mi.flow_key)           AS flow_key,
     vn.vn_value,
     mi.mirror_value_raw,
-    mi.mirror_is_reported,
-    mi.mirror_role,
     COALESCE(cf.factor_pct, 6.00)::NUMERIC(5, 2) AS cif_fob_factor_pct,
     CASE
         WHEN mi.mirror_value_raw IS NOT NULL THEN
@@ -55,7 +55,7 @@ SELECT
     ABS(COALESCE(mi.mirror_value_raw, 0) - COALESCE(vn.vn_value, 0))::NUMERIC(18, 3) AS abs_diff_usd,
     CASE
         WHEN vn.vn_value IS NULL OR vn.vn_value = 0 THEN NULL
-        ELSE ROUND(100.0 * (mi.mirror_value_raw - vn.vn_value) / vn.vn_value, 4)::NUMERIC(12, 4)
+        ELSE ROUND(100.0 * (mi.mirror_value_raw - vn.vn_value) / vn.vn_value, 4)::NUMERIC(18, 4)
     END AS pct_diff_vs_vn,
     CASE
         WHEN vn.vn_value IS NULL THEN 'MISSING_VN_REPORTED'

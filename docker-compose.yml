@@ -32,6 +32,7 @@ x-airflow-common: &airflow-common
     - ./airflow/dags:/opt/airflow/dags
     - ./airflow/logs:/opt/airflow/logs
     - ./ingestion:/opt/airflow/ingestion
+    - ./mining:/opt/airflow/mining
     - ./dbt_project:/opt/airflow/dbt_project
     - ./sql:/opt/airflow/sql
     - ./scripts:/opt/airflow/scripts
@@ -67,7 +68,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-    mem_limit: 768m
+    mem_limit: 2g
     restart: unless-stopped
     networks:
       - dwh_net
@@ -114,7 +115,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-    mem_limit: 1g
+    mem_limit: 2g
     restart: unless-stopped
     networks:
       - dwh_net

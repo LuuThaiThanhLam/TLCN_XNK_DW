@@ -21,6 +21,7 @@ DATASETS = [
     ("partner_mirror", "stg_comtrade_partner_mirror.csv", "raw.partner_mirror"),
     ("wits_tariff", "stg_wits_tariff.csv", "raw.wits_tariff"),
     ("wb_macro", "stg_wb_macro.csv", "raw.wb_macro"),
+    ("wb_pinksheet", "stg_wb_pinksheet.csv", "raw.wb_pinksheet"),
     ("ref_country_codes", "ref_country_codes.csv", "seed.ref_country_codes"),
 ]
 

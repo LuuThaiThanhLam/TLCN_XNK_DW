@@ -11,9 +11,9 @@ ranked AS (
         CASE
             WHEN TRIM(s.reporter_code) = '704' THEN
                 CASE WHEN TRIM(s.partner_code) IN ('000', '0') THEN '0'
-                     ELSE TRIM(s.partner_code)
+                     ELSE LTRIM(TRIM(s.partner_code), '0')
                 END
-            ELSE TRIM(s.reporter_code)
+            ELSE LTRIM(TRIM(s.reporter_code), '0')
         END                                                         AS partner_code_comtrade,
         LPAD(
             COALESCE(b.hs6_target, TRIM(s.hs6)),

@@ -1,0 +1,23 @@
+hs6,world_commodity_code,hs_desc_vi,world_commodity_name,unit_conversion_to_kg,note
+090111,COFFEE_ROBUS,Cà phê chưa rang chưa khử caffein,Coffee Robusta ($/kg),1.0,Vietnam chủ yếu xuất khẩu cà phê Robusta
+090112,COFFEE_ROBUS,Cà phê chưa rang đã khử caffein,Coffee Robusta ($/kg),1.0,
+100630,RICE_05,Gạo đã xát toàn phần hoặc sơ bộ,Rice Thai 5% ($/mt),0.001,Pink Sheet tính $/tấn -> chia 1000 ra $/kg
+100640,RICE_05,Tấm (gạo vỡ),Rice Thai 5% ($/mt),0.001,
+400110,RUBBER1_MYSG,Mủ cao su tự nhiên,Rubber TSR20 ($/kg),1.0,
+400121,RUBBER1_MYSG,Cao su tự nhiên dạng tờ xông khói,Rubber TSR20 ($/kg),1.0,
+400122,RUBBER1_MYSG,Cao su tự nhiên định chuẩn kỹ thuật (TSR),Rubber TSR20 ($/kg),1.0,
+270900,CRUDE_BRENT,Dầu thô,Crude oil Brent ($/bbl),0.00733,1 tấn ~ 7.33 thùng (theo hệ số chuẩn BP/WB)
+270112,COAL_AUS,Than bitum,Coal Australian ($/mt),0.001,$/tấn -> $/kg
+090230,TEA_AVG,Chè đen (đóng gói <= 3kg),Tea avg 3 auctions ($/kg),1.0,
+090240,TEA_AVG,Chè đen khác,Tea avg 3 auctions ($/kg),1.0,
+030617,SHRIMP_MEX,Tôm đông lạnh khác,Shrimps Mexican ($/kg),1.0,
+151110,PALM_OIL,Dầu cọ thô,Palm oil ($/mt),0.001,$/tấn -> $/kg
+151190,PALM_OIL,Dầu cọ tinh luyện,Palm oil ($/mt),0.001,$/tấn -> $/kg
+170114,SUGAR_WLD,Đường mía thô,Sugar world ($/kg),1.0,
+170199,SUGAR_WLD,Đường tinh luyện,Sugar world ($/kg),1.0,
+310210,UREA_EE_BULK,Phân urê,Urea ($/mt),0.001,$/tấn -> $/kg
+760110,ALUMINUM,Nhôm chưa gia công không hợp kim,Aluminum ($/mt),0.001,$/tấn -> $/kg
+760120,ALUMINUM,Hợp kim nhôm chưa gia công,Aluminum ($/mt),0.001,$/tấn -> $/kg
+740311,COPPER,Đồng tinh luyện dạng catot,Copper ($/mt),0.001,$/tấn -> $/kg
+100590,MAIZE,Ngô khác,Maize ($/mt),0.001,$/tấn -> $/kg
+120190,SOYBEANS,Đậu tương khác,Soybeans ($/mt),0.001,$/tấn -> $/kg

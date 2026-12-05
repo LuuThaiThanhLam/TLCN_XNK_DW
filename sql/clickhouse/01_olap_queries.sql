@@ -16,12 +16,13 @@ ORDER BY dd.calendar_year, dp.region, df.name_vi;
 SELECT
     dd.calendar_year,
     dc.commodity_group,
-    dp.has_fta_with_vn,
+    (b.partner_key IS NOT NULL) AS has_fta_with_vn,
     df.name_vi AS flow_name,
     round(sum(f.primary_value_usd) / 1e6, 2) AS total_million_usd
 FROM olap_xnk.fact_trade AS f
 INNER JOIN olap_xnk.dim_date AS dd      ON dd.date_key = f.date_key
 INNER JOIN olap_xnk.dim_partner AS dp   ON dp.partner_key = f.partner_key
+LEFT JOIN (SELECT DISTINCT partner_key FROM olap_xnk.bridge_partner_fta) AS b ON b.partner_key = dp.partner_key
 INNER JOIN olap_xnk.dim_commodity AS dc ON dc.commodity_key = f.commodity_key
 INNER JOIN olap_xnk.dim_flow AS df      ON df.flow_key = f.flow_key
 WHERE f.perspective_key = 1
@@ -29,7 +30,7 @@ WHERE f.perspective_key = 1
   AND dd.granularity = 'MONTH'
 GROUP BY GROUPING SETS (
     (dd.calendar_year, dc.commodity_group, df.name_vi),
-    (dd.calendar_year, dp.has_fta_with_vn, df.name_vi),
+    (dd.calendar_year, has_fta_with_vn, df.name_vi),
     (df.name_vi)
 );
 

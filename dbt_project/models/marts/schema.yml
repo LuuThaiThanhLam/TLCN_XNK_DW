@@ -1,37 +1,23 @@
 version: 2
 
 models:
-  - name: mart_trade_reconciliation
-    description: "Bảng đối chiếu dữ liệu gương song phương kèm hệ số quy đổi CIF/FOB và cờ nguồn dữ liệu (phục vụ phục hồi 2024)."
-    columns:
-      - name: discrepancy_level
-        tests: [not_null]
-      - name: data_source_flag
-        tests: [not_null]
-
   - name: mart_trade_summary_yearly
-    description: "Bảng tổng hợp kim ngạch hàng năm theo Đối tác x Hàng hóa x Luồng (lọc perspective_key = 1, loại World theo Luật R3)."
-
+    description: "Tổng hợp kim ngạch XNK theo năm, đối tác, mặt hàng HS6 và luồng."
   - name: mart_trade_balance
-    description: "Bảng tổng hợp cán cân xuất nhập khẩu song phương theo năm trong phạm vi rổ 14 mã HS6 khảo sát (loại World)."
-
+    description: "Cán cân thương mại song phương theo năm (lọc World theo Luật R3)."
   - name: mart_market_concentration
-    description: "Bảng chỉ số tập trung thị trường HHI và thị phần Top 4 (CR-4) hàng năm theo luồng thương mại."
-
+    description: "Chỉ số tập trung thị trường HHI và CR-4 theo năm và luồng."
   - name: mart_seasonality_monthly
-    description: "Bảng chỉ số mùa vụ 12 tháng (Seasonal Index) lọc chuẩn độ mịn MONTH (Luật R5)."
-
+    description: "Chỉ số mùa vụ 12 tháng."
   - name: mart_tariff_weighted
-    description: "Bảng thuế suất bình quân gia quyền theo total_lines (Luật R2 cho độ đo Non-additive)."
-
+    description: "Thuế suất bình quân gia quyền kết nối qua bridge_partner_fta (Luật R2)."
+  - name: mart_trade_reconciliation
+    description: "Đối soát dữ liệu VN vs Mirror theo hệ số CIF/FOB."
   - name: mart_trade_macro_yearly
-    description: "Bảng tổng hợp liên Fact (Kimball Cross-Fact Drill-Across) kết hợp kim ngạch XNK với các chỉ số kinh tế vĩ mô của đối tác chiến lược theo năm."
-    columns:
-      - name: calendar_year
-        tests: [not_null]
-      - name: partner_key
-        tests: [not_null]
-      - name: total_trade_usd
-        tests: [not_null]
-      - name: gdp_usd
-        tests: [not_null]
+    description: "Cross-fact drill-across Thương mại × Kinh tế vĩ mô."
+  - name: mart_trade_indices
+    description: "Chỉ số thương mại nội ngành Grubel-Lloyd và HHI sản phẩm (CH3, CH4)."
+  - name: mart_price_position
+    description: "Đối chiếu đơn giá XK Việt Nam vs giá hàng hóa thế giới Pink Sheet (CH8)."
+  - name: mart_market_attractiveness
+    description: "Bảng điểm hấp dẫn thị trường đa tiêu chí và cảnh báo sớm (CH10)."

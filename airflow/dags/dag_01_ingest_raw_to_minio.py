@@ -16,13 +16,13 @@ DEFAULT_ARGS = {
 
 with DAG(
     dag_id="dag_01_ingest_raw_to_minio",
-    description="Extract Comtrade/WITS/World Bank datasets (seed or api mode) and upload to MinIO with SHA-256 manifest.",
+    description="Extract Comtrade/WITS/World Bank/Pink Sheet datasets and upload to MinIO with SHA-256 manifest.",
     default_args=DEFAULT_ARGS,
     start_date=datetime(2026, 9, 1),
     schedule=None,
     catchup=False,
     params={
-        "mode": Param("seed", enum=["seed", "api"], description="Use 'seed' for offline reproducibility or 'api' for live extraction"),
+        "mode": Param("api", enum=["seed", "api"], description="Use 'api' for live full extraction or 'seed' for offline staging"),
     },
     tags=["ingestion", "minio", "open-source-dwh"],
 ) as dag:
@@ -47,9 +47,20 @@ with DAG(
         bash_command="python /opt/airflow/ingestion/extract/extract_wb_macro.py --mode {{ params.mode }}",
     )
 
+    extract_wb_pinksheet = BashOperator(
+        task_id="extract_wb_pinksheet",
+        bash_command="python /opt/airflow/ingestion/extract/extract_wb_pinksheet.py --mode {{ params.mode }}",
+    )
+
     load_to_minio = BashOperator(
         task_id="load_to_minio",
         bash_command="python /opt/airflow/ingestion/load_to_minio.py --date {{ ds }}",
     )
 
-    [extract_comtrade_vn, extract_comtrade_mirror, extract_wits_tariff, extract_wb_macro] >> load_to_minio
+    [
+        extract_comtrade_vn,
+        extract_comtrade_mirror,
+        extract_wits_tariff,
+        extract_wb_macro,
+        extract_wb_pinksheet,
+    ] >> load_to_minio

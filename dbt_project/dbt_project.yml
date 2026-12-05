@@ -1,5 +1,5 @@
 name: "tlcn_dw_xnk"
-version: "1.0.0"
+version: "2.0.0"
 config-version: 2
 
 profile: "tlcn_dw_xnk"
@@ -50,6 +50,45 @@ seeds:
         applies_to: varchar(120)
         rule_vi: varchar(500)
         enforcement: varchar(400)
+    ref_fta_catalog:
+      +column_types:
+        fta_code: varchar(20)
+        fta_name_en: varchar(200)
+        fta_name_vi: varchar(200)
+        fta_type: varchar(30)
+        signed_date: date
+        effective_date: date
+        status: varchar(20)
+        note: varchar(200)
+    ref_fta_membership:
+      +column_types:
+        code_comtrade: varchar(10)
+        country_name_en: varchar(200)
+        fta_code: varchar(20)
+        effective_date: date
+    ref_vn_customs_annual:
+      +column_types:
+        year: smallint
+        export_billion_usd: numeric(10,2)
+        import_billion_usd: numeric(10,2)
+        total_billion_usd: numeric(10,2)
+        balance_billion_usd: numeric(10,2)
+        source_reference: varchar(200)
+    ref_lunar_new_year:
+      +column_types:
+        year: smallint
+        lunar_new_year_date: date
+        year_month: integer
+        date_key: integer
+        note: varchar(120)
+    ref_hs_world_commodity_map:
+      +column_types:
+        hs6: varchar(6)
+        world_commodity_code: varchar(32)
+        hs_desc_vi: varchar(200)
+        world_commodity_name: varchar(120)
+        unit_conversion_to_kg: numeric(12,6)
+        note: varchar(200)
 
 snapshots:
   tlcn_dw_xnk:
@@ -64,6 +103,9 @@ models:
       +schema: intermediate
       +materialized: view
     core_dwh:
+      +schema: core_dwh
+      +materialized: table
+    mining:
       +schema: core_dwh
       +materialized: table
     marts:

@@ -9,14 +9,23 @@
     )
 }}
 
+WITH partner_fta AS (
+    SELECT
+        b.partner_key,
+        TRUE AS has_fta_with_vn,
+        STRING_AGG(df.fta_code, ', ' ORDER BY df.fta_code) AS fta_name
+    FROM {{ ref('bridge_partner_fta') }} b
+    JOIN {{ ref('dim_fta') }} df ON df.fta_key = b.fta_key
+    GROUP BY b.partner_key
+)
 SELECT
     dd.calendar_year,
     dp.partner_key,
     dp.partner_name,
     dp.region,
     dp.sub_region,
-    dp.has_fta_with_vn,
-    dp.fta_name,
+    COALESCE(pf.has_fta_with_vn, FALSE) AS has_fta_with_vn,
+    pf.fta_name,
     dc.commodity_key,
     dc.hs6,
     dc.hs4,
@@ -33,6 +42,7 @@ SELECT
 FROM {{ ref('fact_trade') }} f
 JOIN {{ ref('dim_date') }} dd      ON dd.date_key      = f.date_key
 JOIN {{ ref('dim_partner') }} dp   ON dp.partner_key   = f.partner_key
+LEFT JOIN partner_fta pf           ON pf.partner_key   = dp.partner_key
 JOIN {{ ref('dim_commodity') }} dc ON dc.commodity_key = f.commodity_key
 JOIN {{ ref('dim_flow') }} df      ON df.flow_key      = f.flow_key
 WHERE f.perspective_key = 1
@@ -44,8 +54,8 @@ GROUP BY
     dp.partner_name,
     dp.region,
     dp.sub_region,
-    dp.has_fta_with_vn,
-    dp.fta_name,
+    COALESCE(pf.has_fta_with_vn, FALSE),
+    pf.fta_name,
     dc.commodity_key,
     dc.hs6,
     dc.hs4,

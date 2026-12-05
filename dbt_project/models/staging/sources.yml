@@ -4,13 +4,23 @@ sources:
   - name: raw
     database: "{{ env_var('POSTGRES_DB', 'tlcn_dwh') }}"
     schema: raw
-    description: "Tầng Landing Zone trong PostgreSQL chứa dữ liệu thô nạp từ MinIO thông qua COPY FROM STDIN."
+    description: "Tầng Landing Zone trong PostgreSQL chứa dữ liệu thô nạp từ MinIO thông qua streaming COPY FROM STDIN."
     tables:
       - name: vn_reported
-        description: "Dữ liệu thương mại hàng tháng do Việt Nam báo cáo (UN Comtrade, 14 mã HS6, 97 đối tác, 2015–2023)."
+        description: "Dữ liệu thương mại hàng tháng do Việt Nam báo cáo (UN Comtrade, toàn bộ mã HS6 × toàn bộ đối tác, 2015–2023)."
       - name: partner_mirror
-        description: "Dữ liệu gương hàng tháng do 5 đối tác chiến lược báo cáo về Việt Nam (2015–2024)."
+        description: "Dữ liệu gương hàng tháng do tất cả các đối tác báo cáo về Việt Nam (2015–2024)."
       - name: wits_tariff
         description: "Biểu thuế quan MFN và Effectively Applied (AHS/PREF) trích từ WITS/UNCTAD TRAINS SDMX."
       - name: wb_macro
         description: "Chỉ số kinh tế vĩ mô (GDP, GDP/người, CPI, Tỷ giá, Độ mở thương mại) từ World Bank WDI v2."
+      - name: wb_pinksheet
+        description: "Giá hàng hóa thế giới hàng tháng (2015–2024) từ World Bank Pink Sheet (CMO Historical Data)."
+
+  - name: mining_raw
+    database: "{{ env_var('POSTGRES_DB', 'tlcn_dwh') }}"
+    schema: mining_raw
+    description: "Bảng đệm vòng lặp khép kín lưu kết quả mô hình khai phá trước khi dbt dựng thành chiều/sự kiện."
+    tables:
+      - name: cluster_output
+        description: "Kết quả gom cụm đối tác thương mại từ Python scikit-learn."

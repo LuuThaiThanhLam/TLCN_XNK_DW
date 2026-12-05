@@ -78,12 +78,12 @@ with DAG(
 
     dbt_run_core = BashOperator(
         task_id="dbt_run_core",
-        bash_command="cd /opt/airflow/dbt_project && dbt run --profiles-dir . --select intermediate core_dwh",
+        bash_command="cd /opt/airflow/dbt_project && dbt run --profiles-dir . --select int_trade_unified core_dwh.dimensions core_dwh.bridges core_dwh.facts",
     )
 
     dbt_run_marts = BashOperator(
         task_id="dbt_run_marts",
-        bash_command="cd /opt/airflow/dbt_project && dbt run --profiles-dir . --select marts",
+        bash_command="cd /opt/airflow/dbt_project && dbt run --profiles-dir . --select int_trade_reconciliation marts",
     )
 
     dbt_test_quality_gates = BashOperator(

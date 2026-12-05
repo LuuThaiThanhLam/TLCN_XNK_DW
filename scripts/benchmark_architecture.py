@@ -38,7 +38,7 @@ BENCHMARK_QUERIES = [
     },
     {
         "id": "B2",
-        "name": "Bilateral Trade Balance (14 HS6 Scope)",
+        "name": "Bilateral Trade Balance (All HS6 Scope)",
         "pg_core": """
             SELECT dd.calendar_year, dp.partner_name,
                    SUM(CASE WHEN f.flow_key = 1 THEN f.primary_value_usd ELSE 0 END) -
@@ -110,22 +110,25 @@ BENCHMARK_QUERIES = [
         "id": "B4",
         "name": "Partition Pruning Slice (Year = 2023 x Commodity)",
         "pg_core": """
-            SELECT commodity_key, flow_key, SUM(primary_value_usd)
-            FROM core_dwh.fact_trade
-            WHERE calendar_year = 2023 AND perspective_key = 1 AND is_aggregate_partner = FALSE
-            GROUP BY commodity_key, flow_key
+            SELECT f.commodity_key, f.flow_key, SUM(f.primary_value_usd)
+            FROM core_dwh.fact_trade f
+            JOIN core_dwh.dim_partner dp ON dp.partner_key = f.partner_key
+            WHERE f.calendar_year = 2023 AND f.perspective_key = 1 AND dp.is_aggregate = FALSE
+            GROUP BY f.commodity_key, f.flow_key
         """,
         "pg_opt": """
-            SELECT commodity_key, flow_key, SUM(primary_value_usd)
-            FROM core_dwh.fact_trade_partitioned
-            WHERE calendar_year = 2023 AND perspective_key = 1 AND is_aggregate_partner = FALSE
-            GROUP BY commodity_key, flow_key
+            SELECT f.commodity_key, f.flow_key, SUM(f.primary_value_usd)
+            FROM core_dwh.fact_trade_partitioned f
+            JOIN core_dwh.dim_partner dp ON dp.partner_key = f.partner_key
+            WHERE f.calendar_year = 2023 AND f.perspective_key = 1 AND dp.is_aggregate = FALSE
+            GROUP BY f.commodity_key, f.flow_key
         """,
         "ch_olap": """
-            SELECT commodity_key, flow_key, sum(primary_value_usd)
-            FROM olap_xnk.fact_trade
-            WHERE calendar_year = 2023 AND perspective_key = 1 AND is_aggregate_partner = 0
-            GROUP BY commodity_key, flow_key
+            SELECT f.commodity_key, f.flow_key, sum(f.primary_value_usd)
+            FROM olap_xnk.fact_trade f
+            INNER JOIN olap_xnk.dim_partner dp ON dp.partner_key = f.partner_key
+            WHERE f.calendar_year = 2023 AND f.perspective_key = 1 AND dp.is_aggregate = 0
+            GROUP BY f.commodity_key, f.flow_key
         """,
     },
     {

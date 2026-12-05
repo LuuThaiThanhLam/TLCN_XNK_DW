@@ -14,10 +14,10 @@ SELECT
     c.hs6,
     c.period,
     c.expected_usd,
-    f.primary_value_usd AS actual_usd
+    SUM(f.primary_value_usd) AS actual_usd
 FROM cells c
-LEFT JOIN {{ ref('dim_partner') }} dp   ON dp.code_comtrade = c.rep
-LEFT JOIN {{ ref('dim_commodity') }} dc ON dc.hs6 = c.hs6
+LEFT JOIN {{ ref('dim_partner') }} dp   ON dp.code_comtrade = c.rep AND dp.is_current = TRUE
+LEFT JOIN {{ ref('dim_commodity') }} dc ON dc.hs6 = c.hs6 AND dc.is_current = TRUE
 LEFT JOIN {{ ref('dim_flow') }} df      ON df.flow_code = c.flow_code
 LEFT JOIN {{ ref('fact_trade') }} f
        ON f.perspective_key = 2
@@ -25,5 +25,6 @@ LEFT JOIN {{ ref('fact_trade') }} f
       AND f.commodity_key = dc.commodity_key
       AND f.flow_key = df.flow_key
       AND f.date_key = c.period
-WHERE f.primary_value_usd IS NULL
-   OR ABS(f.primary_value_usd - c.expected_usd) > 0.01
+GROUP BY c.rep, c.flow_code, c.hs6, c.period, c.expected_usd
+HAVING SUM(f.primary_value_usd) IS NULL
+    OR ABS(SUM(f.primary_value_usd) - c.expected_usd) > 0.01

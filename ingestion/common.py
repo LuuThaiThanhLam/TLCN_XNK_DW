@@ -24,6 +24,7 @@ if load_dotenv is not None and (PROJECT_ROOT / ".env").exists():
 class Config:
     ingestion_mode: str
     comtrade_key: str
+    comtrade_secondary_key: str
     seed_dir: Path
     runtime_staging_dir: Path
     pg_host: str
@@ -41,11 +42,20 @@ class Config:
     ch_user: str
     ch_password: str
 
+    @property
+    def comtrade_keys(self) -> list[str]:
+        keys = []
+        for k in (self.comtrade_key, self.comtrade_secondary_key):
+            if k and not k.startswith("your_"):
+                keys.append(k)
+        return keys
+
 
 def load_config() -> Config:
     return Config(
         ingestion_mode=os.getenv("INGESTION_MODE", "seed").strip().lower(),
         comtrade_key=os.getenv("COMTRADE_PRIMARY_KEY", "").strip(),
+        comtrade_secondary_key=os.getenv("COMTRADE_SECONDARY_KEY", "").strip(),
         seed_dir=Path(os.getenv("SEED_DIR", str(PROJECT_ROOT / "data" / "seed_staging"))),
         runtime_staging_dir=Path(
             os.getenv("RUNTIME_STAGING_DIR", str(PROJECT_ROOT / "data" / "runtime_staging"))

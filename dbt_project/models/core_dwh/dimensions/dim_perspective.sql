@@ -18,4 +18,4 @@ SELECT
     2::SMALLINT AS perspective_key,
     'PARTNER_MIRROR'::VARCHAR(20) AS code,
     'Đối tác khai về VN'::VARCHAR(40) AS label_vi,
-    'Số liệu gương do 5 đối tác chiến lược báo cáo song phương với Việt Nam (2015–2024).'::VARCHAR(300) AS reliability_note
+    'Số liệu gương do các đối tác báo cáo song phương với Việt Nam (2015–2024).'::VARCHAR(300) AS reliability_note

@@ -1,0 +1,50 @@
+{
+  "year": 2023,
+  "partner_count": 97,
+  "scenarios": [
+    {
+      "scenario": "Baseline (0.35, 0.25, 0.20, 0.20)",
+      "weights": {
+        "scale": 0.35,
+        "growth": 0.25,
+        "fta": 0.2,
+        "macro": 0.2
+      },
+      "spearman_corr_vs_baseline": 0.9962,
+      "top10_overlap_count": 10
+    },
+    {
+      "scenario": "Scale-Focused (0.50, 0.20, 0.15, 0.15)",
+      "weights": {
+        "scale": 0.5,
+        "growth": 0.2,
+        "fta": 0.15,
+        "macro": 0.15
+      },
+      "spearman_corr_vs_baseline": 0.9782,
+      "top10_overlap_count": 9
+    },
+    {
+      "scenario": "Growth-Focused (0.25, 0.40, 0.20, 0.15)",
+      "weights": {
+        "scale": 0.25,
+        "growth": 0.4,
+        "fta": 0.2,
+        "macro": 0.15
+      },
+      "spearman_corr_vs_baseline": 0.8916,
+      "top10_overlap_count": 7
+    },
+    {
+      "scenario": "FTA-Policy-Focused (0.25, 0.20, 0.40, 0.15)",
+      "weights": {
+        "scale": 0.25,
+        "growth": 0.2,
+        "fta": 0.4,
+        "macro": 0.15
+      },
+      "spearman_corr_vs_baseline": 0.9309,
+      "top10_overlap_count": 5
+    }
+  ]
+}

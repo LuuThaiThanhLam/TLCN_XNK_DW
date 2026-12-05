@@ -7,6 +7,7 @@ WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'metabase')\gexec
 \connect tlcn_dwh
 
 CREATE SCHEMA IF NOT EXISTS raw;
+CREATE SCHEMA IF NOT EXISTS mining_raw;
 CREATE SCHEMA IF NOT EXISTS staging;
 CREATE SCHEMA IF NOT EXISTS intermediate;
 CREATE SCHEMA IF NOT EXISTS core_dwh;
@@ -31,6 +32,9 @@ CREATE TABLE IF NOT EXISTS raw.vn_reported (
     cif_value_usd          TEXT,
     net_wgt_kg             TEXT,
     qty                    TEXT,
+    qty_unit_code          TEXT,
+    qty_unit_abbr          TEXT,
+    classification_code    TEXT,
     source_system          TEXT,
     reporting_perspective  TEXT,
     extracted_at           TEXT
@@ -53,14 +57,13 @@ CREATE TABLE IF NOT EXISTS raw.partner_mirror (
     cif_value_usd          TEXT,
     net_wgt_kg             TEXT,
     qty                    TEXT,
+    qty_unit_code          TEXT,
+    qty_unit_abbr          TEXT,
+    classification_code    TEXT,
+    is_reported            TEXT,
     source_system          TEXT,
     reporting_perspective  TEXT,
-    extracted_at           TEXT,
-    is_reported            TEXT,
-    mirror_role            TEXT,
-    hs6_original           TEXT,
-    maps_to_hs6            TEXT,
-    hs_nomenclature        TEXT
+    extracted_at           TEXT
 );
 
 CREATE TABLE IF NOT EXISTS raw.wits_tariff (
@@ -92,6 +95,33 @@ CREATE TABLE IF NOT EXISTS raw.wb_macro (
     value                  TEXT,
     source_system          TEXT,
     extracted_at           TEXT
+);
+
+CREATE TABLE IF NOT EXISTS raw.wb_pinksheet (
+    period                 TEXT,
+    year                   TEXT,
+    month                  TEXT,
+    commodity_code         TEXT,
+    commodity_name         TEXT,
+    unit                   TEXT,
+    price_usd              TEXT,
+    source_system          TEXT,
+    extracted_at           TEXT
+);
+
+CREATE TABLE IF NOT EXISTS mining_raw.cluster_output (
+    run_id                 VARCHAR(128) NOT NULL,
+    model_code             VARCHAR(64)  NOT NULL,
+    algorithm              VARCHAR(64)  NOT NULL,
+    hyperparams_json       TEXT         NULL,
+    silhouette_score       NUMERIC(8,4) NULL,
+    davies_bouldin_score   NUMERIC(8,4) NULL,
+    calendar_year          INTEGER      NOT NULL,
+    partner_code_comtrade  VARCHAR(10)  NOT NULL,
+    cluster_id             INTEGER      NOT NULL,
+    cluster_label          VARCHAR(128) NOT NULL,
+    feature_vector_json    TEXT         NULL,
+    scored_at              TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS audit.etl_batch_log (

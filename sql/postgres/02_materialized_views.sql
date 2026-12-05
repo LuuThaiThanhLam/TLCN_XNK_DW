@@ -1,11 +1,16 @@
 CREATE MATERIALIZED VIEW IF NOT EXISTS mart.mv_trade_summary AS
+WITH partner_fta AS (
+    SELECT partner_key, TRUE AS has_fta_with_vn
+    FROM core_dwh.bridge_partner_fta
+    GROUP BY partner_key
+)
 SELECT
     dd.calendar_year,
     dp.partner_key,
     dp.partner_name,
     dp.region,
     dp.sub_region,
-    dp.has_fta_with_vn,
+    COALESCE(pf.has_fta_with_vn, FALSE) AS has_fta_with_vn,
     dc.commodity_key,
     dc.hs6,
     dc.commodity_group,
@@ -17,6 +22,7 @@ SELECT
 FROM core_dwh.fact_trade_partitioned f
 JOIN core_dwh.dim_date dd      ON dd.date_key      = f.date_key
 JOIN core_dwh.dim_partner dp   ON dp.partner_key   = f.partner_key
+LEFT JOIN partner_fta pf       ON pf.partner_key   = dp.partner_key
 JOIN core_dwh.dim_commodity dc ON dc.commodity_key = f.commodity_key
 JOIN core_dwh.dim_flow df      ON df.flow_key      = f.flow_key
 WHERE f.perspective_key = 1
@@ -24,7 +30,7 @@ WHERE f.perspective_key = 1
   AND dd.granularity = 'MONTH'
 GROUP BY
     dd.calendar_year, dp.partner_key, dp.partner_name, dp.region, dp.sub_region,
-    dp.has_fta_with_vn, dc.commodity_key, dc.hs6, dc.commodity_group, df.flow_key, df.name_vi
+    COALESCE(pf.has_fta_with_vn, FALSE), dc.commodity_key, dc.hs6, dc.commodity_group, df.flow_key, df.name_vi
 WITH DATA;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_mv_trade_summary
