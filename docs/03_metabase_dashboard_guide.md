@@ -1,14 +1,14 @@
-# Hướng dẫn cấu hình Metabase BI (tầng Serving phụ trợ)
+# Hướng dẫn cấu hình & tài liệu 5 Dashboard Metabase BI (Tầng 6)
 
-> **Lưu ý vai trò:** Trong đồ án `TLCN_DW_XNK`, Metabase đóng vai trò tầng trực quan hóa kiểm chứng đầu-cuối (kết nối trực tiếp tới `PostgreSQL` schema `mart` và `ClickHouse` database `olap_xnk`), phục vụ minh chứng 3 bài toán ban đầu (~25% báo cáo).
+> **Vai trò trong đồ án `TLCN_DW_XNK`:** Metabase BI (`v0.55.12.2`) là tầng khai thác và trực quan hóa đầu-cuối, kết nối song song tới **PostgreSQL 16** (Serving Layer `mart.*`, `core_dwh.*`, `staging.*`) và **ClickHouse 24.8** (Columnar OLAP `olap_xnk.*`), giải quyết trọn vẹn **10 câu hỏi nghiệp vụ (CH1–CH10)** cùng **bài toán Hỗ trợ Ra quyết định (DSS)**.
 
 ---
 
-## 1. Kết nối cơ sở dữ liệu trên Metabase (`http://localhost:3000`)
+## 1. Kết nối cơ sở dữ liệu trên Metabase (`http://127.0.0.1:3000` hoặc `http://localhost:3000`)
 
-*(Vì Metabase chạy bên trong mạng Docker `dwh_net`, ô **Host** dùng tên service `postgres` và `clickhouse`, không dùng `localhost`.)*
+*(Vì Metabase chạy bên trong mạng Docker `dwh_net`, ô **Host** dùng tên service `postgres` và `clickhouse`, không dùng `localhost`. Trên Windows, nếu `localhost:3000` bị reset kết nối IPv6 sau khi khởi động lại Docker, truy cập bằng `http://127.0.0.1:3000`.)*
 
-### Kết nối 1: PostgreSQL 16 (Serving Layer & Materialized Views)
+### Kết nối 1: PostgreSQL 16 (Serving Layer & Core DWH)
 - **Database type:** `PostgreSQL`
 - **Display name:** `TLCN DWH - PostgreSQL (Mart)`
 - **Host:** `postgres`
@@ -28,138 +28,306 @@
 
 ---
 
-## 2. Tổ chức thư mục `TLCN_DW_XNK` và thiết lập 3 Dashboard tương ứng 3 bài toán ban đầu
+## 2. Tổng quan Collection `TLCN_DW_XNK` — 5 Dashboard & 19 Biểu đồ/Bảng
 
-*(Tạo Collection riêng **`TLCN_DW_XNK`** dưới `Our analytics`, di chuyển cả 3 Dashboard và 7 Question từ `Examples` sang đây rồi ghim 3 Dashboard lên đầu để tách biệt hoàn toàn với dữ liệu mẫu `E-commerce Insights`.)*
+Tất cả **5 Dashboard** và **19 Question/Card** được lưu trong Collection **`TLCN_DW_XNK`**:
 
-### Dashboard 1: Thuế quan & FTA
-- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` → bảng `mart.mart_tariff_weighted` (tuân thủ Luật R2: bình quân gia quyền theo `total_tariff_lines`).
-- **Bố cục gợi ý:** 2 biểu đồ nằm ngang cạnh nhau (`12 + 12` ô) + 1 thẻ văn bản chú thích phía dưới giải thích phạm vi WITS TRAINS (AHS/PREF công bố đến 2021; năm 2022–2023 phản ánh MFN thị trường xuất khẩu sau gộp dòng HS2022 và MFN Việt Nam ~3.36%–4.30%).
+| Mã | Tên Dashboard trên Metabase | URL | Câu hỏi | Số biểu đồ |
+|---|---|---|---|---:|
+| **DB1** | `DB1: Tổng quan thương mại (CH1, CH2)` | `/dashboard/6` | CH1, CH2 | 3 |
+| **DB2** | `DB2: Cơ cấu và năng lực cạnh tranh (CH3, CH4, CH6)` | `/dashboard/7` | CH3, CH4, CH6 | 5 |
+| **DB3** | `DB3: Thuế quan và hiệp định thương mại (CH7)` | `/dashboard/8` | CH7 | 2 |
+| **DB4** | `DB4: Đối chiếu số liệu và vị thế giá (CH5, CH8)` | `/dashboard/9` | CH5, CH8 | 5 |
+| **DB5** | `DB5: Phân nhóm thị trường và bảng điểm (CH9, CH10)` | `/dashboard/10` | CH9, CH10 | 4 |
 
-#### Biểu đồ 1.1 — Thuế suất bình quân gia quyền MFN và AHS theo năm
-- **Loại biểu đồ:** Bar (Grouped)
-- **Nhãn hiển thị (Display):** Trục X = `Năm`; Trục Y = `Thuế suất (%)`; Chú giải = `Thuế MFN (%)`, `Thuế ưu đãi AHS (%)`.
+---
+
+## 3. Chi tiết từng Dashboard và câu truy vấn SQL
+
+### DB1: Tổng quan thương mại (CH1, CH2) — `/dashboard/6`
+
+#### Card 1.1 — Kim ngạch Xuất khẩu & Nhập khẩu Việt Nam (2015–2023)
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `line`
 ```sql
 SELECT
-    calendar_year::TEXT AS nam,
-    ROUND(SUM(CASE WHEN tariff_type_code = 'MFN' THEN weighted_avg_tariff_pct * total_tariff_lines ELSE 0 END)
-        / NULLIF(SUM(CASE WHEN tariff_type_code = 'MFN' THEN total_tariff_lines ELSE 0 END), 0), 2) AS thue_mfn_pct,
-    ROUND(SUM(CASE WHEN tariff_type_code = 'PREF' THEN weighted_avg_tariff_pct * total_tariff_lines ELSE 0 END)
-        / NULLIF(SUM(CASE WHEN tariff_type_code = 'PREF' THEN total_tariff_lines ELSE 0 END), 0), 2) AS thue_uu_dai_ahs_pct
-FROM mart.mart_tariff_weighted
+  calendar_year::text AS "Năm",
+  ROUND(SUM(export_value_usd) / 1e9, 2) AS "Xuất khẩu (tỷ USD)",
+  ROUND(SUM(import_value_usd) / 1e9, 2) AS "Nhập khẩu (tỷ USD)",
+  ROUND(SUM(trade_balance_usd) / 1e9, 2) AS "Cán cân (tỷ USD)"
+FROM mart.mart_trade_balance
+WHERE calendar_year BETWEEN 2015 AND 2023
 GROUP BY calendar_year
 ORDER BY calendar_year;
 ```
 
-#### Biểu đồ 1.2 — Thuế suất bình quân gia quyền MFN và AHS theo 4 nhóm hàng
-- **Loại biểu đồ:** Row (thanh ngang nhóm đôi — bật *Show values on data points* để thấy rõ giá trị `0.07%` của Nhóm 1)
-- **Nhãn hiển thị (Display):** Trục Y = `Nhóm hàng`; Trục X = `Thuế suất (%)`; Chú giải = `Thuế MFN (%)`, `Thuế ưu đãi AHS (%)`.
+#### Card 1.2 — Top 10 Đối tác Cán cân thương mại ròng lớn nhất năm 2023
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `row`
 ```sql
 SELECT
-    commodity_group,
-    ROUND(SUM(CASE WHEN tariff_type_code = 'MFN' THEN weighted_avg_tariff_pct * total_tariff_lines ELSE 0 END)
-        / NULLIF(SUM(CASE WHEN tariff_type_code = 'MFN' THEN total_tariff_lines ELSE 0 END), 0), 2) AS thue_mfn_pct,
-    ROUND(SUM(CASE WHEN tariff_type_code = 'PREF' THEN weighted_avg_tariff_pct * total_tariff_lines ELSE 0 END)
-        / NULLIF(SUM(CASE WHEN tariff_type_code = 'PREF' THEN total_tariff_lines ELSE 0 END), 0), 2) AS thue_uu_dai_ahs_pct
-FROM mart.mart_tariff_weighted
+  partner_name AS "Đối tác",
+  ROUND(trade_balance_usd / 1e9, 2) AS "Cán cân ròng (tỷ USD)"
+FROM mart.mart_trade_balance
+WHERE calendar_year = 2023
+  AND partner_name IS NOT NULL
+ORDER BY trade_balance_usd DESC
+LIMIT 10;
+```
+
+#### Card 1.3 — Cơ cấu kim ngạch theo 8 Nhóm hàng năm 2023
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `row`
+```sql
+SELECT
+  commodity_group AS "Nhóm hàng",
+  ROUND(SUM(total_value_usd) / 1e9, 2) AS "Kim ngạch (tỷ USD)"
+FROM mart.mart_trade_summary_yearly
+WHERE calendar_year = 2023
 GROUP BY commodity_group
-ORDER BY thue_mfn_pct DESC;
+ORDER BY SUM(total_value_usd) DESC;
 ```
 
 ---
 
-### Dashboard 2: Xu hướng mùa vụ & Cán cân thương mại
-- **Nguồn:** `mart.mart_seasonality_monthly` (Luật R5: chỉ tổng hợp độ mịn `MONTH`) và `mart.mart_trade_balance` (Luật R3: loại `World`, phạm vi 14 mã HS6).
-- **Bố cục gợi ý:** 2 biểu đồ nằm ngang cạnh nhau (`12 + 12` ô) + 1 thẻ văn bản chú thích phía dưới nêu rõ phạm vi 14 mã HS6 (đã loại `World` theo Luật R3) và quy ước `Other Asia, nes` là Đài Loan (Taiwan) theo UN Comtrade M49.
+### DB2: Cơ cấu và năng lực cạnh tranh (CH3, CH4, CH6) — `/dashboard/7`
 
-#### Biểu đồ 2.1 — Chu kỳ mùa vụ 12 tháng (xuất khẩu và nhập khẩu)
-- **Loại biểu đồ:** Line (tắt *Show values*, màu tương phản Xanh dương vs Cam, giới hạn trục Y `75–125`, bật *Goal line* ở mức `100`)
-- **Nhãn hiển thị (Display):** Trục X = `Tháng`; Trục Y = `Chỉ số mùa vụ (%)`; Chú giải = `Xuất khẩu (%)`, `Nhập khẩu (%)`.
+#### Card 2.1 — Chỉ số tập trung thị trường HHI & CR-4 theo năm
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `combo`
 ```sql
 SELECT
-    LPAD(month::TEXT, 2, '0') AS thang,
-    MAX(CASE WHEN flow_key = 1 THEN seasonal_index_pct END) AS xuat_khau_pct,
-    MAX(CASE WHEN flow_key = 2 THEN seasonal_index_pct END) AS nhap_khau_pct
+  calendar_year::text AS "Năm",
+  MAX(CASE WHEN flow_name = 'Xuất khẩu' THEN hhi_index END) AS "HHI Xuất khẩu",
+  MAX(CASE WHEN flow_name = 'Nhập khẩu' THEN hhi_index END) AS "HHI Nhập khẩu",
+  ROUND(MAX(CASE WHEN flow_name = 'Xuất khẩu' THEN cr4_pct END), 2) AS "CR-4 Xuất khẩu (%)",
+  ROUND(MAX(CASE WHEN flow_name = 'Nhập khẩu' THEN cr4_pct END), 2) AS "CR-4 Nhập khẩu (%)"
+FROM mart.mart_market_concentration
+GROUP BY calendar_year
+ORDER BY calendar_year;
+```
+
+#### Card 2.2 — Chỉ số thương mại nội ngành Grubel-Lloyd theo nhóm hàng (2023)
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `row`
+```sql
+SELECT
+  commodity_group AS "Nhóm hàng",
+  ROUND(AVG(grubel_lloyd_index)::numeric, 4) AS "Chỉ số Grubel-Lloyd (GL)"
+FROM mart.mart_trade_indices
+WHERE calendar_year = 2023
+  AND grubel_lloyd_index IS NOT NULL
+GROUP BY commodity_group
+ORDER BY AVG(grubel_lloyd_index) DESC;
+```
+
+#### Card 2.3 — Chu kỳ mùa vụ 12 tháng Xuất khẩu & Nhập khẩu
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `line`
+```sql
+SELECT
+  month AS "Tháng",
+  ROUND(MAX(CASE WHEN flow_name = 'Xuất khẩu' THEN seasonal_index_pct END), 2) AS "Xuất khẩu (%)",
+  ROUND(MAX(CASE WHEN flow_name = 'Nhập khẩu' THEN seasonal_index_pct END), 2) AS "Nhập khẩu (%)"
 FROM mart.mart_seasonality_monthly
 GROUP BY month
 ORDER BY month;
 ```
 
-#### Biểu đồ 2.2 — Cán cân thương mại 14 mã HS6 theo đối tác (Top 6 xuất siêu và Top 2 nhập siêu)
-- **Loại biểu đồ:** Row (thanh ngang màu xanh trung tính, bật *Show values on data points* để thấy rõ giá trị âm `-18.87` và `-7.14`)
-- **Nhãn hiển thị (Display):** Trục Y = `Đối tác thương mại`; Trục X = `Cán cân ròng (tỷ USD)`.
+#### Card 2.4 — Chỉ số tập trung Sản phẩm (HHI Sản phẩm XK vs NK)
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `line`
 ```sql
-WITH agg AS (
-    SELECT
-        partner_name,
-        ROUND(SUM(trade_balance_usd) / 1e9, 2) AS net_balance_billion_usd
-    FROM mart.mart_trade_balance
-    GROUP BY partner_name
-),
-top_pos AS (
-    SELECT * FROM agg
-    WHERE net_balance_billion_usd > 0
-    ORDER BY net_balance_billion_usd DESC
-    LIMIT 6
-),
-top_neg AS (
-    SELECT * FROM agg
-    WHERE net_balance_billion_usd < 0
-    ORDER BY net_balance_billion_usd ASC
-    LIMIT 2
-)
-SELECT * FROM top_pos
-UNION ALL
-SELECT * FROM top_neg
-ORDER BY net_balance_billion_usd DESC;
+SELECT
+  calendar_year AS "Năm",
+  ROUND(AVG(export_product_hhi), 1) AS "HHI Sản phẩm XK",
+  ROUND(AVG(import_product_hhi), 1) AS "HHI Sản phẩm NK"
+FROM mart.mart_trade_indices
+GROUP BY calendar_year
+ORDER BY calendar_year;
+```
+
+#### Card 2.5 — Tác động Tết Nguyên đán đến kim ngạch tháng 1–2
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `bar`
+```sql
+SELECT
+  CASE WHEN dd.is_lunar_new_year_month THEN 'Tháng có Tết Nguyên đán' ELSE 'Tháng 1-2 không Tết' END AS "Phân loại tháng",
+  ROUND(AVG(m.monthly_val) / 1e9, 2) AS "Kim ngạch TB (Tỷ USD)"
+FROM (
+  SELECT f.date_key, SUM(f.primary_value_usd) AS monthly_val
+  FROM core_dwh.fact_trade f
+  JOIN core_dwh.dim_partner dp ON dp.partner_key = f.partner_key
+  WHERE f.perspective_key = 1 AND dp.is_aggregate = FALSE
+  GROUP BY f.date_key
+) m
+JOIN core_dwh.dim_date dd ON dd.date_key = m.date_key
+WHERE dd.month IN (1, 2) AND dd.granularity = 'MONTH'
+GROUP BY 1;
 ```
 
 ---
 
-### Dashboard 3: Rủi ro thị trường HHI & Dữ liệu gương 2024
-- **Nguồn:** `mart.mart_trade_reconciliation` (hoặc `olap_xnk.mart_trade_reconciliation` trên ClickHouse) và `mart.mart_market_concentration`.
-- **Bố cục gợi ý:** Biểu đồ `3.1` và `3.2` xếp song song hàng trên (`12 + 12`), biểu đồ `3.3` kéo rộng hết hàng dưới (`24` ô).
+### DB3: Thuế quan và hiệp định thương mại (CH7) — `/dashboard/8`
 
-#### Biểu đồ 3.1 — Phục hồi dữ liệu gương năm 2024
-- **Loại biểu đồ:** Bar (bật **Stack**, trục X = `Ordinal` để hiện đủ 10 năm `2015–2024`) — nhấn mạnh năm `2024` phục hồi **1,393 ô (`90,770.01 triệu USD`)**.
-- **Nhãn hiển thị (Display):** Trục X = `Năm`; Trục Y = `Số ô dữ liệu`; Chú giải = `Chỉ VN công bố`, `Có cả 2 nguồn`, `Phục hồi từ đối tác (Mirror)`.
+*(Lưu ý quy tắc mô hình hóa: khi tổng hợp theo `mart_tariff_weighted` có liên kết `bridge_partner_fta`, bắt buộc nhân `allocation_factor` để chống đếm trùng đối tác tham gia nhiều FTA.)*
+
+#### Card 3.1 — Thuế suất bình quân gia quyền MFN vs. Ưu đãi AHS theo năm
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `bar`
 ```sql
 SELECT
-    calendar_year::TEXT AS nam,
-    COUNT(*) FILTER (WHERE data_source_flag = 'VN_OFFICIAL_ONLY') AS vn_official_only,
-    COUNT(*) FILTER (WHERE data_source_flag = 'BOTH_AVAILABLE')   AS both_available,
-    COUNT(*) FILTER (WHERE data_source_flag = 'MIRROR_ESTIMATED') AS mirror_estimated
-FROM mart.mart_trade_reconciliation
+  calendar_year::text AS "Năm",
+  ROUND(SUM(CASE WHEN tariff_type_code = 'MFN' THEN weighted_avg_tariff_pct * allocation_factor * total_tariff_lines END)
+      / NULLIF(SUM(CASE WHEN tariff_type_code = 'MFN' THEN allocation_factor * total_tariff_lines END), 0), 2) AS "Thuế MFN (%)",
+  ROUND(SUM(CASE WHEN tariff_type_code = 'PREF' THEN weighted_avg_tariff_pct * allocation_factor * total_tariff_lines END)
+      / NULLIF(SUM(CASE WHEN tariff_type_code = 'PREF' THEN allocation_factor * total_tariff_lines END), 0), 2) AS "Thuế Ưu đãi AHS (%)"
+FROM mart.mart_tariff_weighted
 GROUP BY calendar_year
 ORDER BY calendar_year;
 ```
 
-#### Biểu đồ 3.2 — Độ lệch thống kê trước và sau quy đổi CIF–FOB
-- **Loại biểu đồ:** Bar (Grouped, bật *Show values on data points*)
-- **Nhãn hiển thị (Display):** Trục X = `Đối tác`; Trục Y = `Độ lệch (%)`; Chú giải = `Trước quy đổi CIF–FOB (%)`, `Sau quy đổi CIF–FOB (%)`.
+#### Card 3.2 — Chênh lệch thuế MFN vs. PREF theo Hiệp định FTA
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `bar`
 ```sql
 SELECT
-    partner_name,
-    ROUND(100.0 * ABS(SUM(vn_value) - SUM(mirror_value_raw)) / NULLIF(SUM(vn_value), 0), 2) AS lech_truoc_cif_fob_pct,
-    ROUND(100.0 * ABS(SUM(vn_value) - SUM(mirror_value_adjusted)) / NULLIF(SUM(vn_value), 0), 2) AS lech_sau_cif_fob_pct
-FROM mart.mart_trade_reconciliation
-WHERE data_source_flag = 'BOTH_AVAILABLE'
-  AND partner_name IN ('USA', 'China', 'Germany', 'Japan', 'Rep. of Korea')
-GROUP BY partner_name
-ORDER BY lech_truoc_cif_fob_pct DESC;
+  fta_code AS "Hiệp định FTA",
+  ROUND(SUM(CASE WHEN tariff_type_code = 'MFN' THEN weighted_avg_tariff_pct * allocation_factor * total_tariff_lines END)
+      / NULLIF(SUM(CASE WHEN tariff_type_code = 'MFN' THEN allocation_factor * total_tariff_lines END), 0), 2) AS "Thuế MFN (%)",
+  ROUND(SUM(CASE WHEN tariff_type_code = 'PREF' THEN weighted_avg_tariff_pct * allocation_factor * total_tariff_lines END)
+      / NULLIF(SUM(CASE WHEN tariff_type_code = 'PREF' THEN allocation_factor * total_tariff_lines END), 0), 2) AS "Thuế Ưu đãi PREF (%)"
+FROM mart.mart_tariff_weighted
+WHERE fta_code != 'NONE'
+GROUP BY fta_code
+HAVING SUM(CASE WHEN tariff_type_code = 'PREF' THEN allocation_factor * total_tariff_lines END) > 0
+ORDER BY "Thuế MFN (%)" DESC;
 ```
 
-#### Biểu đồ 3.3 — Chỉ số tập trung thị trường HHI và CR-4
-- **Loại biểu đồ:** Combo (Left Y-axis: `hhi_xuat_khau`, `hhi_nhap_khau` dạng Bar; Right Y-axis: `cr4_xuat_khau_pct`, `cr4_nhap_khau_pct` dạng Line; xóa custom Y-axis label để tránh trùng lặp trên 2 trục).
-- **Nhãn hiển thị (Display):** Trục X = `Năm`; Chú giải = `HHI xuất khẩu`, `HHI nhập khẩu`, `CR-4 xuất khẩu (%)`, `CR-4 nhập khẩu (%)`.
+---
+
+### DB4: Đối chiếu số liệu và vị thế giá (CH5, CH8) — `/dashboard/9`
+
+#### Card 4.1 — Phục hồi dữ liệu gương theo năm (2015–2024)
+- **Nguồn:** `TLCN DWH - ClickHouse (OLAP)` · **Loại biểu đồ:** `bar` (Stacked)
 ```sql
 SELECT
-    calendar_year::TEXT AS nam,
-    MAX(CASE WHEN flow_key = 1 THEN hhi_index END) AS hhi_xuat_khau,
-    MAX(CASE WHEN flow_key = 2 THEN hhi_index END) AS hhi_nhap_khau,
-    MAX(CASE WHEN flow_key = 1 THEN cr4_pct END)   AS cr4_xuat_khau_pct,
-    MAX(CASE WHEN flow_key = 2 THEN cr4_pct END)   AS cr4_nhap_khau_pct
-FROM mart.mart_market_concentration
-GROUP BY calendar_year
-ORDER BY calendar_year;
+  toString(calendar_year) AS "Năm",
+  data_source_flag AS "Nguồn dữ liệu",
+  count() AS "Số dòng dữ liệu"
+FROM olap_xnk.mart_trade_reconciliation
+WHERE calendar_year BETWEEN 2015 AND 2024
+GROUP BY calendar_year, data_source_flag
+ORDER BY calendar_year, data_source_flag;
+```
+
+#### Card 4.2 — So sánh Đơn giá XK VN vs. Giá thế giới Pink Sheet (2023)
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `bar`
+```sql
+SELECT
+  hs_desc_vi AS "Mặt hàng",
+  ROUND(AVG(vn_unit_price_usd_per_kg), 2) AS "Đơn giá XK VN (USD/kg)",
+  ROUND(AVG(world_price_usd_per_kg), 2) AS "Giá thế giới Pink Sheet (USD/kg)"
+FROM mart.mart_price_position
+WHERE calendar_year = 2023
+GROUP BY hs_desc_vi
+ORDER BY AVG(vn_unit_price_usd_per_kg) DESC
+LIMIT 12;
+```
+
+#### Card 4.3 — Đối chiếu XNK Việt Nam & Vĩ mô GDP Đối tác (Top 12 năm 2023)
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `combo`
+```sql
+SELECT
+  partner_name AS "Đối tác",
+  ROUND(total_trade_usd / 1e9, 2) AS "Kim ngạch XNK VN (tỷ USD)",
+  ROUND(vn_trade_to_partner_gdp_pct, 2) AS "Tỷ trọng XNK / GDP đối tác (%)"
+FROM mart.mart_trade_macro_yearly
+WHERE calendar_year = 2023
+  AND gdp_usd > 0
+ORDER BY total_trade_usd DESC
+LIMIT 12;
+```
+
+#### Card 4.4 — Đối chiếu Tổng cục Hải quan VN vs. UN Comtrade (2015–2024)
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `bar` (Grouped)
+```sql
+WITH com AS (
+  SELECT calendar_year, ROUND(SUM(export_value_usd) / 1e9, 2) AS comtrade_exp_busd
+  FROM mart.mart_trade_balance
+  GROUP BY calendar_year
+)
+SELECT
+  c.year AS "Năm",
+  c.export_billion_usd AS "Tổng cục Hải quan XK (Tỷ USD)",
+  COALESCE(com.comtrade_exp_busd, 0) AS "UN Comtrade VN XK (Tỷ USD)"
+FROM staging.ref_vn_customs_annual c
+LEFT JOIN com ON com.calendar_year = c.year
+ORDER BY c.year;
+```
+
+#### Card 4.5 — Phân bố 5 mức độ lệch dữ liệu gương (`discrepancy_level`)
+- **Nguồn:** `TLCN DWH - ClickHouse (OLAP)` · **Loại biểu đồ:** `bar`
+```sql
+SELECT
+  discrepancy_level AS "Mức độ lệch",
+  count() AS "Số ô dữ liệu"
+FROM olap_xnk.mart_trade_reconciliation
+GROUP BY discrepancy_level
+ORDER BY count() DESC;
+```
+
+---
+
+### DB5: Phân nhóm thị trường và bảng điểm (CH9, CH10) — `/dashboard/10`
+
+#### Card 5.1 — Phân bố 6 cụm đối tác chiến lược K-Means năm 2023
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `combo`
+```sql
+SELECT
+  s.cluster_label AS "Cụm chiến lược",
+  COUNT(*) AS "Số lượng đối tác",
+  ROUND(AVG(COALESCE(b.export_value_usd, 0) + COALESCE(b.import_value_usd, 0)) / 1e9, 2) AS "Kim ngạch TB (tỷ USD)"
+FROM core_dwh.fact_partner_segment s
+LEFT JOIN mart.mart_trade_balance b
+  ON s.partner_key = b.partner_key AND s.calendar_year = b.calendar_year
+WHERE s.calendar_year = 2023
+GROUP BY s.cluster_label
+ORDER BY "Số lượng đối tác" DESC;
+```
+
+#### Card 5.2 — Top 15 Thị trường hấp dẫn nhất năm 2023
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `table`
+```sql
+SELECT
+  market_rank AS "Hạng",
+  partner_name AS "Đối tác",
+  ROUND(attractiveness_score, 2) AS "Điểm hấp dẫn",
+  cluster_label AS "Phân cụm K-Means",
+  early_warning_flag AS "Cảnh báo sớm",
+  ROUND(total_trade_usd / 1e9, 2) AS "Kim ngạch 2023 (tỷ USD)"
+FROM mart.mart_market_attractiveness
+WHERE calendar_year = 2023
+ORDER BY market_rank ASC
+LIMIT 15;
+```
+
+#### Card 5.3 — Phân bố Cảnh báo sớm Rủi ro Thị trường (2023)
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `bar`
+```sql
+SELECT
+  early_warning_flag AS "Loại cảnh báo",
+  COUNT(*) AS "Số thị trường",
+  ROUND(SUM(total_trade_usd) / 1e9, 2) AS "Tổng kim ngạch (Tỷ USD)"
+FROM mart.mart_market_attractiveness
+WHERE calendar_year = 2023
+GROUP BY early_warning_flag
+ORDER BY COUNT(*) DESC;
+```
+
+#### Card 5.4 — Danh sách Thị trường đang bị Cảnh báo rủi ro (2023)
+- **Nguồn:** `TLCN DWH - PostgreSQL (Mart)` · **Loại biểu đồ:** `table`
+```sql
+SELECT
+  market_rank AS "Hạng",
+  partner_name AS "Đối tác",
+  ROUND(total_trade_usd / 1e9, 2) AS "Kim ngạch (Tỷ USD)",
+  yoy_growth_pct AS "Tăng trưởng YoY (%)",
+  fta_count AS "Số FTA",
+  attractiveness_score AS "Điểm",
+  early_warning_flag AS "Cảnh báo sớm"
+FROM mart.mart_market_attractiveness
+WHERE calendar_year = 2023 AND early_warning_flag <> 'ỔN ĐỊNH'
+ORDER BY total_trade_usd DESC
+LIMIT 15;
 ```
