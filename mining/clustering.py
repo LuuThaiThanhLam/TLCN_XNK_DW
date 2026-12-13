@@ -34,27 +34,40 @@ def _assign_cluster_labels(df: pd.DataFrame, k: int) -> dict[int, str]:
 
     if k == 4:
         # Rank 0 (largest trade) -> strategic core; remaining 3 by balance & GL
-        label_map[ordered_ids[0]] = "Cụm 1 · Đối tác chiến lược quy mô lớn"
+        label_map[ordered_ids[0]] = "Nhóm 1 · Đối tác chiến lược chủ lực"
         rest = summary.loc[ordered_ids[1:]]
         # Highest surplus ratio -> Export surplus market
         surplus_id = rest["trade_balance_ratio"].idxmax()
-        label_map[surplus_id] = "Cụm 2 · Thị trường xuất siêu trọng điểm"
+        label_map[surplus_id] = "Nhóm 2 · Thị trường xuất siêu trọng điểm"
         rem2 = [cid for cid in ordered_ids[1:] if cid != surplus_id]
         # Between remaining 2, lower diversity/scale -> Niche/Emerging
         rem2_sorted = summary.loc[rem2].sort_values("total_trade_usd", ascending=False).index.tolist()
         if len(rem2_sorted) >= 2:
             if summary.loc[rem2_sorted[0], "trade_balance_ratio"] < 0:
-                label_map[rem2_sorted[0]] = "Cụm 3 · Nguồn cung nguyên phụ liệu (nhập siêu)"
+                label_map[rem2_sorted[0]] = "Nhóm 3 · Đối tác cung ứng (nhập siêu)"
             else:
-                label_map[rem2_sorted[0]] = "Cụm 3 · Đối tác tăng trưởng trung bình"
-            label_map[rem2_sorted[1]] = "Cụm 4 · Thị trường ngách & tiềm năng"
+                label_map[rem2_sorted[0]] = "Nhóm 3 · Đối tác thương mại cân bằng"
+            label_map[rem2_sorted[1]] = "Nhóm 4 · Thị trường xuất khẩu tiềm năng"
         elif len(rem2_sorted) == 1:
-            label_map[rem2_sorted[0]] = "Cụm 3 · Thị trường ngách & tiềm năng"
+            label_map[rem2_sorted[0]] = "Nhóm 3 · Thị trường xuất khẩu tiềm năng"
     else:
         for rank, cid in enumerate(ordered_ids, start=1):
-            bal = summary.loc[cid, "trade_balance_ratio"]
-            suffix = "xuất siêu" if bal > 0.1 else ("nhập siêu" if bal < -0.1 else "cân bằng")
-            label_map[cid] = f"Cụm {rank} · Nhóm đối tác quy mô bậc {rank} ({suffix})"
+            avg_trade = float(summary.loc[cid, "total_trade_usd"])
+            bal = float(summary.loc[cid, "trade_balance_ratio"])
+            fta = float(summary.loc[cid, "fta_count"])
+            if rank == 1:
+                desc = "Đối tác chiến lược chủ lực"
+            elif fta >= 4.0:
+                desc = "Đối tác hội nhập nhiều FTA"
+            elif bal < -0.15:
+                desc = "Đối tác cung ứng (nhập siêu)"
+            elif abs(bal) <= 0.20:
+                desc = "Đối tác thương mại cân bằng"
+            elif avg_trade >= 1e9:
+                desc = "Thị trường xuất siêu trọng điểm"
+            else:
+                desc = "Thị trường xuất khẩu tiềm năng"
+            label_map[cid] = f"Nhóm {rank} · {desc}"
     return label_map
 
 

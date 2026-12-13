@@ -44,7 +44,7 @@ with DAG(
 
     sync_pg_to_clickhouse = BashOperator(
         task_id="sync_pg_to_clickhouse",
-        bash_command="python /opt/airflow/ingestion/sync_pg_to_clickhouse.py",
+        bash_command="python /opt/airflow/ingestion/sync_pg_to_clickhouse.py --tables core_dwh.dim_model core_dwh.dim_audit core_dwh.fact_partner_segment mart.mart_market_attractiveness",
     )
 
     (

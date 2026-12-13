@@ -63,7 +63,7 @@
   "cluster_profiles": [
     {
       "cluster_id": 1,
-      "cluster_label": "Cụm 1 · Nhóm đối tác quy mô bậc 1 (cân bằng)",
+      "cluster_label": "Nhóm 1 · Đối tác chiến lược chủ lực",
       "partner_year_count": 84,
       "avg_export_musd": 18234.28,
       "avg_import_musd": 20285.27,
@@ -74,7 +74,7 @@
     },
     {
       "cluster_id": 2,
-      "cluster_label": "Cụm 2 · Nhóm đối tác quy mô bậc 2 (cân bằng)",
+      "cluster_label": "Nhóm 2 · Đối tác hội nhập nhiều FTA",
       "partner_year_count": 81,
       "avg_export_musd": 2769.46,
       "avg_import_musd": 3695.53,
@@ -85,7 +85,7 @@
     },
     {
       "cluster_id": 3,
-      "cluster_label": "Cụm 3 · Nhóm đối tác quy mô bậc 3 (xuất siêu)",
+      "cluster_label": "Nhóm 3 · Thị trường xuất siêu trọng điểm",
       "partner_year_count": 190,
       "avg_export_musd": 2722.77,
       "avg_import_musd": 710.97,
@@ -96,7 +96,7 @@
     },
     {
       "cluster_id": 4,
-      "cluster_label": "Cụm 4 · Nhóm đối tác quy mô bậc 4 (nhập siêu)",
+      "cluster_label": "Nhóm 4 · Đối tác cung ứng (nhập siêu)",
       "partner_year_count": 144,
       "avg_export_musd": 125.22,
       "avg_import_musd": 773.21,
@@ -107,7 +107,7 @@
     },
     {
       "cluster_id": 5,
-      "cluster_label": "Cụm 5 · Nhóm đối tác quy mô bậc 5 (cân bằng)",
+      "cluster_label": "Nhóm 5 · Đối tác thương mại cân bằng",
       "partner_year_count": 160,
       "avg_export_musd": 384.27,
       "avg_import_musd": 381.69,
@@ -118,7 +118,7 @@
     },
     {
       "cluster_id": 6,
-      "cluster_label": "Cụm 6 · Nhóm đối tác quy mô bậc 6 (xuất siêu)",
+      "cluster_label": "Nhóm 6 · Thị trường xuất khẩu tiềm năng",
       "partner_year_count": 214,
       "avg_export_musd": 229.92,
       "avg_import_musd": 30.96,

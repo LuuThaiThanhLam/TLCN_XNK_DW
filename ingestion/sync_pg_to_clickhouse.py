@@ -262,7 +262,11 @@ def _ensure_ch_schema(ch_client, reset: bool = False) -> None:
             ch_client.command(cleaned)
 
 
-def sync_all(batch_size: int = 50000, reset_schema: bool = False) -> dict[str, tuple[int, int]]:
+def sync_all(
+    batch_size: int = 50000,
+    reset_schema: bool = False,
+    only_tables: list[str] | None = None,
+) -> dict[str, tuple[int, int]]:
     cfg = load_config()
     pg_conn = get_pg_connection(cfg)
     ch_client = get_clickhouse_client(cfg)
@@ -270,7 +274,12 @@ def sync_all(batch_size: int = 50000, reset_schema: bool = False) -> dict[str, t
 
     try:
         _ensure_ch_schema(ch_client, reset=reset_schema)
-        for spec in SYNC_SPECS:
+        specs = (
+            [s for s in SYNC_SPECS if s["pg_table"] in only_tables or s["ch_table"] in only_tables]
+            if only_tables
+            else SYNC_SPECS
+        )
+        for spec in specs:
             pg_table = spec["pg_table"]
             ch_table = spec["ch_table"]
             cols = spec["cols"]
@@ -309,8 +318,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Sync PostgreSQL DWH tables to ClickHouse OLAP")
     parser.add_argument("--batch-size", type=int, default=50000)
     parser.add_argument("--reset-schema", action="store_true", help="Drop and recreate olap_xnk schema before sync")
+    parser.add_argument("--tables", nargs="*", default=None, help="Optional subset of pg_table or ch_table names to sync")
     args = parser.parse_args()
-    sync_all(batch_size=args.batch_size, reset_schema=args.reset_schema)
+    sync_all(batch_size=args.batch_size, reset_schema=args.reset_schema, only_tables=args.tables)
     return 0
 
 
